@@ -1,19 +1,22 @@
 package com.venice.girls.entity;
 
+import com.venice.girls.client.JiggleController;
 import com.venice.girls.data.*;
-import com.venice.girls.registry.ModEntities;
 import com.venice.girls.util.SceneManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.AnimatableManager;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.core.object.PlayState;
@@ -32,6 +35,7 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int exprTicks = 0;
     private int sceneTicks = 0;
+    private int aftercareTicks = 0;
     private int autoMountTimer = 60;
 
     public CompanionEntity(EntityType<? extends PathfinderMob> type, Level level, GirlProfile profile) {
@@ -40,23 +44,22 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
         setPersistenceRequired();
     }
 
-    // ---------- perfil ----------
     public GirlProfile profile() { return GirlRegistry.byId(entityData.get(DATA_ID)); }
 
-    // ---------- expressao ----------
     public Expression expression() { return Expression.values()[entityData.get(DATA_EXPR)]; }
     public void setExpression(Expression e) {
+        if (expression() == e) return;
         entityData.set(DATA_EXPR, (byte) e.ordinal());
         exprTicks = e.duration;
     }
     public float arousal() { return entityData.get(DATA_AROUSAL); }
     public void addArousal(float f) {
-        entityData.set(DATA_AROUSAL, Math.min(100f, arousal() + f));
+        entityData.set(DATA_AROUSAL, Math.max(0f, Math.min(100f, arousal() + f)));
     }
 
-    // ---------- cena ----------
     public Scene scene() { return Scene.values()[entityData.get(DATA_SCENE)]; }
-    public void setScene(Scene s) { entityData.set(DATA_SCENE, (byte) s.ordinal()); sceneTicks = 0; }
+    public void setScene(Scene s) { entityData.set(DATA_SCENE, (byte) s.ordinal()); }
+    public void resetTimers() { sceneTicks = 0; aftercareTicks = 0; }
 
     @Override
     protected void defineSynchedData() {
@@ -70,9 +73,7 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor acc, DifficultyInstance diff,
                                         MobSpawnType type, SpawnGroupData data, CompoundTag tag) {
-        GirlProfile p = profile();
-        // nametag permanente com o nome dela
-        setCustomName(Component.literal(p.name()));
+        setCustomName(Component.literal(profile().name()));
         setCustomNameVisible(true);
         return super.finalizeSpawn(acc, diff, type, data, tag);
     }
@@ -94,57 +95,59 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
         super.tick();
         if (level().isClientSide) return;
 
-        // decay de expressao
         if (exprTicks > 0 && --exprTicks == 0) setExpression(Expression.NEUTRAL);
         if (arousal() > 0 && tickCount % 20 == 0) addArousal(-1f);
 
-        // ---------- [GATILHO POR PERSONAGEM] ----------
-        // Aiko: chega, empurra o jogador e monta sozinha.
-        if (profile().name().equals("Aiko") && scene() == Scene.NONE && autoMountTimer-- <= 0) {
+        // [Aiko] te empurra e monta sozinha
+        if (profile().name().equals("Aiko") && scene() == Scene.NONE && --autoMountTimer <= 0) {
             Player near = level().getNearestPlayer(this, 4.0);
             if (near != null && near.onGround()) {
                 SceneManager.start(this, near, Scene.COWGIRL);
                 autoMountTimer = 200;
             }
         }
-        // Kitty: mia quando clicada -> tratado no mobInteract
-        // Jinx/Trix: explosao cosmética a cada 100 ticks
+        // [Jinx / Trix] fumaca
         if ((profile().name().equals("Jinx") || profile().name().equals("Trix")) && tickCount % 100 == 0) {
             level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
                 getX(), getY() + 1.2, getZ(), 0, 0.02, 0);
         }
 
-        if (scene() != Scene.NONE) SceneManager.tick(this, sceneTicks++);
+        // maquina de estado da cena
+        if (scene() != Scene.NONE) {
+            if (scene() == Scene.AFTERCARE) {
+                if (++aftercareTicks > 160) { SceneManager.stop(this, null); resetTimers(); }
+                else SceneManager.tick(this, aftercareTicks);
+            } else {
+                sceneTicks++;
+                if (sceneTicks >= scene().length) { setScene(Scene.AFTERCARE); aftercareTicks = 0; }
+                else SceneManager.tick(this, sceneTicks);
+            }
+        }
     }
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (level().isClientSide) return InteractionResult.SUCCESS;
-
-        // [Kitty] mia ao ser clicada
-        if (profile().name().equals("Kitty")) {
+        if (profile().name().equals("Kitty") && level().isClientSide) {
             playSound(SoundEvents.CAT_AMBIENT, 1f, 1.4f);
-            setExpression(Expression.BLUSH);
         }
+        if (level().isClientSide) return InteractionResult.CONSUME;
 
         if (player.isShiftKeyDown()) {
-            // menu: ciclo de cena
             Scene[] all = Scene.values();
             Scene next = all[(scene().ordinal() + 1) % all.length];
             if (next == Scene.NONE) SceneManager.stop(this, player);
             else SceneManager.start(this, player, next);
             return InteractionResult.CONSUME;
         }
-
         SceneManager.start(this, player, Scene.COWGIRL);
         return InteractionResult.CONSUME;
     }
 
-    // ---------- GeckoLib ----------
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar reg) {
         reg.add(new AnimationController<>(this, "main", 4, this::mainAnim));
         reg.add(new AnimationController<>(this, "expr", 2, this::exprAnim));
+        reg.add(new JiggleController(this));
     }
 
     private PlayState mainAnim(AnimationState<CompanionEntity> s) {
@@ -175,6 +178,11 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
         goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 8f));
         goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, 0.7));
+    }
+
+    public static boolean checkGirlSpawnRules(EntityType<CompanionEntity> type, ServerLevelAccessor lvl,
+                                              MobSpawnType spawnType, BlockPos pos, RandomSource rnd) {
+        return true;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

@@ -1,5 +1,7 @@
 package com.venice.girls.data;
 
+import com.venice.girls.entity.Expression;
+
 /**
  * Tudo que define uma menina. Textura e geo sao derivados do id.
  * slutLevel: 0 = timida ... 3 = te agarra sozinha.

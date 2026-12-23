@@ -13,14 +13,15 @@ public class JiggleController extends AnimationController<CompanionEntity> {
     private static PlayState predicate(AnimationState<CompanionEntity> state) {
         CompanionEntity g = state.getAnimatable();
         state.getController().setAnimation(RawAnimation.begin().thenLoop("jiggle"));
+        state.getController().setAnimationSpeed(amplitude(g));
         return PlayState.CONTINUE;
     }
 
-    /** Amplitude atual. Chamada pelo renderer a cada frame. */
+    /** 0.25 = parada, 1.4 = quicando forte. */
     public static float amplitude(CompanionEntity g) {
         float speed = (float) g.getDeltaMovement().horizontalDistance();
         float thrust = g.scene().ordinal() != 0 ? 0.85f : 0f;
         float a = speed * 6f + thrust + (g.arousal() / 100f) * 0.5f;
-        return Math.min(1.4f, a);
+        return Math.max(0.25f, Math.min(1.4f, a));
     }
 }
