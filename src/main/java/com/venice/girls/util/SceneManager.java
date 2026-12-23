@@ -18,7 +18,7 @@ public final class SceneManager {
 
         if (scene != Scene.STANDING) {
             player.setForcedPose(Pose.SLEEPING);
-            girl.setForcedPose(Pose.STANDING);
+            girl.setPose(Pose.STANDING);
             girl.teleportTo(player.getX(), player.getY(), player.getZ());
             girl.getLookControl().setLookAt(player);
         }
@@ -44,7 +44,7 @@ public final class SceneManager {
         girl.setScene(Scene.NONE);
         girl.resetTimers();
         girl.setExpression(Expression.NEUTRAL);
-        girl.setForcedPose(null);
+        girl.setPose(Pose.STANDING);
         if (player != null) {
             player.setForcedPose(null);
             Vec3 back = girl.position().add(girl.getLookAngle().scale(-1.2));
