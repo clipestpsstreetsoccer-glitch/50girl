@@ -1,0 +1,27 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [{
+    "description": { "identifier": "geometry.girl_base", "texture_width": 64, "texture_height": 64 },
+    "bones": [
+      { "name": "root", "pivot": [0, 0, 0] },
+      { "name": "body", "parent": "root", "pivot": [0, 12, 0],
+        "cubes": [{ "origin": [-4, 12, -2], "size": [8, 12, 4], "uv": [16, 16] }] },
+      { "name": "breast_L", "parent": "body", "pivot": [-3, 20, -2.2],
+        "cubes": [{ "origin": [-4.6, 16.5, -5.4], "size": [4.2, 3.6, 3.4], "uv": [20, 32] }] },
+      { "name": "breast_R", "parent": "body", "pivot": [3, 20, -2.2],
+        "cubes": [{ "origin": [0.4, 16.5, -5.4], "size": [4.2, 3.6, 3.4], "uv": [32, 32] }] },
+      { "name": "butt", "parent": "body", "pivot": [0, 12.5, 2.2],
+        "cubes": [{ "origin": [-4.4, 8, 2.2], "size": [8.8, 4.5, 3.2], "uv": [0, 32] }] },
+      { "name": "head", "parent": "body", "pivot": [0, 24, 0],
+        "cubes": [{ "origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 0] }] },
+      { "name": "arm_L", "parent": "body", "pivot": [-4, 22, 0],
+        "cubes": [{ "origin": [-7, 12, -1], "size": [3, 10, 3], "uv": [40, 16] }] },
+      { "name": "arm_R", "parent": "body", "pivot": [4, 22, 0],
+        "cubes": [{ "origin": [4, 12, -1], "size": [3, 10, 3], "uv": [40, 16] }] },
+      { "name": "leg_L", "parent": "root", "pivot": [-2, 12, 0],
+        "cubes": [{ "origin": [-4, 0, -1], "size": [3.8, 12, 3.8], "uv": [0, 16] }] },
+      { "name": "leg_R", "parent": "root", "pivot": [2, 12, 0],
+        "cubes": [{ "origin": [0.2, 0, -1], "size": [3.8, 12, 3.8], "uv": [0, 16] }] }
+    ]
+  }]
+}
