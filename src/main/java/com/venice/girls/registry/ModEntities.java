@@ -19,7 +19,7 @@ public class ModEntities {
             MobCategory cat = (p.rule() == SpawnRule.NIGHT || p.rule() == SpawnRule.CAVE)
                 ? MobCategory.MONSTER : MobCategory.CREATURE;
             RegistryObject<EntityType<CompanionEntity>> ro = ENTITIES.register(p.key(), () ->
-                EntityType.Builder.of((t, l) -> new CompanionEntity(t, l, p), cat)
+                EntityType.Builder.<CompanionEntity>of((t, l) -> new CompanionEntity(t, l, p), cat)
                     .sized(0.7f, 1.85f).clientTrackingRange(10)
                     .build(new ResourceLocation(GirlsMod.MODID, p.key()).toString()));
             ALL.put(p, ro);
