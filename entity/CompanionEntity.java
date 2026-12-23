@@ -1,0 +1,185 @@
+package com.venice.girls.entity;
+
+import com.venice.girls.data.*;
+import com.venice.girls.registry.ModEntities;
+import com.venice.girls.util.SceneManager;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.*;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+public class CompanionEntity extends PathfinderMob implements GeoEntity {
+    private static final EntityDataAccessor<Integer> DATA_ID =
+        SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> DATA_EXPR =
+        SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> DATA_SCENE =
+        SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> DATA_AROUSAL =
+        SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.FLOAT);
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private int exprTicks = 0;
+    private int sceneTicks = 0;
+    private int autoMountTimer = 60;
+
+    public CompanionEntity(EntityType<? extends PathfinderMob> type, Level level, GirlProfile profile) {
+        super(type, level);
+        this.entityData.set(DATA_ID, profile.id());
+        setPersistenceRequired();
+    }
+
+    // ---------- perfil ----------
+    public GirlProfile profile() { return GirlRegistry.byId(entityData.get(DATA_ID)); }
+
+    // ---------- expressao ----------
+    public Expression expression() { return Expression.values()[entityData.get(DATA_EXPR)]; }
+    public void setExpression(Expression e) {
+        entityData.set(DATA_EXPR, (byte) e.ordinal());
+        exprTicks = e.duration;
+    }
+    public float arousal() { return entityData.get(DATA_AROUSAL); }
+    public void addArousal(float f) {
+        entityData.set(DATA_AROUSAL, Math.min(100f, arousal() + f));
+    }
+
+    // ---------- cena ----------
+    public Scene scene() { return Scene.values()[entityData.get(DATA_SCENE)]; }
+    public void setScene(Scene s) { entityData.set(DATA_SCENE, (byte) s.ordinal()); sceneTicks = 0; }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_ID, 1);
+        entityData.define(DATA_EXPR, (byte) 0);
+        entityData.define(DATA_SCENE, (byte) 0);
+        entityData.define(DATA_AROUSAL, 0f);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor acc, DifficultyInstance diff,
+                                        MobSpawnType type, SpawnGroupData data, CompoundTag tag) {
+        GirlProfile p = profile();
+        // nametag permanente com o nome dela
+        setCustomName(Component.literal(p.name()));
+        setCustomNameVisible(true);
+        return super.finalizeSpawn(acc, diff, type, data, tag);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("GirlId", entityData.get(DATA_ID));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("GirlId")) entityData.set(DATA_ID, tag.getInt("GirlId"));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) return;
+
+        // decay de expressao
+        if (exprTicks > 0 && --exprTicks == 0) setExpression(Expression.NEUTRAL);
+        if (arousal() > 0 && tickCount % 20 == 0) addArousal(-1f);
+
+        // ---------- [GATILHO POR PERSONAGEM] ----------
+        // Aiko: chega, empurra o jogador e monta sozinha.
+        if (profile().name().equals("Aiko") && scene() == Scene.NONE && autoMountTimer-- <= 0) {
+            Player near = level().getNearestPlayer(this, 4.0);
+            if (near != null && near.onGround()) {
+                SceneManager.start(this, near, Scene.COWGIRL);
+                autoMountTimer = 200;
+            }
+        }
+        // Kitty: mia quando clicada -> tratado no mobInteract
+        // Jinx/Trix: explosao cosmética a cada 100 ticks
+        if ((profile().name().equals("Jinx") || profile().name().equals("Trix")) && tickCount % 100 == 0) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                getX(), getY() + 1.2, getZ(), 0, 0.02, 0);
+        }
+
+        if (scene() != Scene.NONE) SceneManager.tick(this, sceneTicks++);
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+
+        // [Kitty] mia ao ser clicada
+        if (profile().name().equals("Kitty")) {
+            playSound(SoundEvents.CAT_AMBIENT, 1f, 1.4f);
+            setExpression(Expression.BLUSH);
+        }
+
+        if (player.isShiftKeyDown()) {
+            // menu: ciclo de cena
+            Scene[] all = Scene.values();
+            Scene next = all[(scene().ordinal() + 1) % all.length];
+            if (next == Scene.NONE) SceneManager.stop(this, player);
+            else SceneManager.start(this, player, next);
+            return InteractionResult.CONSUME;
+        }
+
+        SceneManager.start(this, player, Scene.COWGIRL);
+        return InteractionResult.CONSUME;
+    }
+
+    // ---------- GeckoLib ----------
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar reg) {
+        reg.add(new AnimationController<>(this, "main", 4, this::mainAnim));
+        reg.add(new AnimationController<>(this, "expr", 2, this::exprAnim));
+    }
+
+    private PlayState mainAnim(AnimationState<CompanionEntity> s) {
+        if (scene() != Scene.NONE) {
+            s.getController().setAnimation(RawAnimation.begin().thenLoop("scene_" + scene().name().toLowerCase()));
+            return PlayState.CONTINUE;
+        }
+        if (s.isMoving()) {
+            s.getController().setAnimation(RawAnimation.begin().thenLoop("walk"));
+            return PlayState.CONTINUE;
+        }
+        s.getController().setAnimation(RawAnimation.begin().thenLoop("idle"));
+        return PlayState.CONTINUE;
+    }
+
+    private PlayState exprAnim(AnimationState<CompanionEntity> s) {
+        Expression e = expression();
+        if (e == Expression.NEUTRAL) return PlayState.STOP;
+        s.getController().setAnimation(RawAnimation.begin().thenLoop("face_" + e.suffix));
+        return PlayState.CONTINUE;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
+        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 8f));
+        goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, 0.7));
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+            .add(Attributes.MAX_HEALTH, 40)
+            .add(Attributes.MOVEMENT_SPEED, 0.28);
+    }
+}
