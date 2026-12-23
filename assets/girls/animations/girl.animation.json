@@ -1,0 +1,53 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "idle": {
+      "loop": true, "animation_length": 3.0,
+      "bones": { "breast_L": { "rotation": [0,0,0] }, "breast_R": { "rotation": [0,0,0] } }
+    },
+    "walk": {
+      "loop": true, "animation_length": 1.0,
+      "bones": { "leg_L": { "rotation": [-25,0,0] }, "leg_R": { "rotation": [25,0,0] } }
+    },
+
+    "jiggle": {
+      "loop": true, "animation_length": 0.5,
+      "bones": {
+        "breast_L": { "rotation": { "0": [0,0,0], "0.15": [-4,0,2], "0.3": [2,0,-1], "0.5": [0,0,0] } },
+        "breast_R": { "rotation": { "0": [0,0,0], "0.15": [-4,0,-2], "0.3": [2,0,1], "0.5": [0,0,0] } },
+        "butt":     { "rotation": { "0": [0,0,0], "0.15": [3,0,0], "0.3": [-2,0,0], "0.5": [0,0,0] } }
+      }
+    },
+
+    "scene_cowgirl": {
+      "loop": true, "animation_length": 1.0,
+      "bones": {
+        "body":     { "rotation": { "0": [0,0,0], "0.5": [-6,0,0], "1.0": [0,0,0] } },
+        "butt":     { "rotation": { "0": [0,0,0], "0.25": [8,0,0], "0.5": [0,0,0], "0.75": [-6,0,0], "1.0": [0,0,0] } },
+        "breast_L": { "rotation": { "0": [0,0,0], "0.25": [-10,0,3], "0.5": [4,0,0], "1.0": [0,0,0] } },
+        "breast_R": { "rotation": { "0": [0,0,0], "0.25": [-10,0,-3], "0.5": [4,0,0], "1.0": [0,0,0] } },
+        "arm_L":    { "rotation": [-70,0,0] }, "arm_R": { "rotation": [-70,0,0] }
+      }
+    },
+
+    "scene_missionary": { "loop": true, "animation_length": 1.0,
+      "bones": { "leg_L": { "rotation": [-80,0,0] }, "leg_R": { "rotation": [-80,0,0] },
+                 "breast_L": { "rotation": { "0":[0,0,0], "0.5":[-8,0,4], "1.0":[0,0,0] } },
+                 "breast_R": { "rotation": { "0":[0,0,0], "0.5":[-8,0,-4], "1.0":[0,0,0] } } } },
+
+    "scene_doggy": { "loop": true, "animation_length": 1.0,
+      "bones": { "body": { "rotation": [-80,0,0] }, "butt": { "rotation": { "0":[0,0,0], "0.5":[10,0,0], "1.0":[0,0,0] } } } },
+
+    "scene_blowjob": { "loop": true, "animation_length": 1.2,
+      "bones": { "head": { "rotation": { "0":[10,0,0], "0.6":[-25,0,0], "1.2":[10,0,0] } } } },
+
+    "scene_standing": { "loop": true, "animation_length": 1.0,
+      "bones": { "arm_L": { "rotation": [-100,0,0] }, "arm_R": { "rotation": [-100,0,0] } } },
+
+    "face_blush":  { "loop": true, "animation_length": 1.0, "bones": { "head": { "rotation": [2,0,0] } } },
+    "face_pant":   { "loop": true, "animation_length": 0.6, "bones": { "head": { "rotation": { "0":[-2,0,0], "0.3":[3,0,0], "0.6":[-2,0,0] } } } },
+    "face_moan":   { "loop": true, "animation_length": 0.5, "bones": { "head": { "rotation": { "0":[-6,0,0], "0.25":[4,0,2], "0.5":[-6,0,0] } } } },
+    "face_cried":  { "loop": true, "animation_length": 1.4, "bones": { "head": { "rotation": { "0":[4,0,0], "0.7":[-4,0,-2], "1.4":[4,0,0] } } } },
+    "face_lunatic":{ "loop": true, "animation_length": 0.4, "bones": { "head": { "rotation": { "0":[0,-8,0], "0.2":[0,8,0], "0.4":[0,-8,0] } } } }
+  }
+}
