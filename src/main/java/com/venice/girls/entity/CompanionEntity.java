@@ -73,9 +73,28 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor acc, DifficultyInstance diff,
                                         MobSpawnType type, SpawnGroupData data, CompoundTag tag) {
+        if (type == MobSpawnType.NATURAL && !ruleAllows(acc)) discard();
         setCustomName(Component.literal(profile().name()));
         setCustomNameVisible(true);
         return super.finalizeSpawn(acc, diff, type, data, tag);
+    }
+
+    /** Confere bioma e hora. Noturna e caverna ja foram filtradas pela luz. */
+    private boolean ruleAllows(ServerLevelAccessor acc) {
+        BlockPos pos = blockPosition();
+        var biome = acc.getBiome(pos);
+        return switch (profile().rule()) {
+            case DAY   -> acc.getLevel().canSeeSky(pos) && acc.getLevel().isDay();
+            case SNOW  -> biome.value().coldEnoughToSnow(pos);
+            case FOREST -> biome.is(net.minecraft.tags.BiomeTags.IS_FOREST);
+            case VILLAGE -> biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_PLAINS)
+                         || biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_SAVANNA)
+                         || biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_SNOWY)
+                         || biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_TAIGA)
+                         || biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_DESERT);
+            case END   -> biome.is(net.minecraft.tags.BiomeTags.IS_END);
+            default    -> true;
+        };
     }
 
     @Override
@@ -182,7 +201,12 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
 
     public static boolean checkGirlSpawnRules(EntityType<CompanionEntity> type, ServerLevelAccessor lvl,
                                               MobSpawnType spawnType, BlockPos pos, RandomSource rnd) {
-        return true;
+        com.venice.girls.data.GirlProfile p = com.venice.girls.registry.ModEntities.profileOf(type);
+        if (p == null) return true;
+        return switch (p.rule()) {
+            case NIGHT, CAVE -> lvl.getRawBrightness(pos, 0) < 8;
+            default -> true;
+        };
     }
 
     public static AttributeSupplier.Builder createAttributes() {

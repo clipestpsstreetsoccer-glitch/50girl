@@ -2,8 +2,11 @@ package com.venice.girls;
 
 import com.venice.girls.entity.CompanionEntity;
 import com.venice.girls.registry.ModEntities;
+import com.venice.girls.registry.ModItems;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,5 +28,12 @@ public class CommonEvents {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CompanionEntity::checkGirlSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE));
+    }
+
+    @SubscribeEvent
+    public static void creativeTabs(BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            ModItems.ITEMS.getEntries().forEach(ro -> e.accept(ro.get()));
+        }
     }
 }
