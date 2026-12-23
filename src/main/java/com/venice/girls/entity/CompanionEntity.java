@@ -16,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.AnimatableManager;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.core.object.PlayState;
@@ -169,7 +168,7 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
         reg.add(new JiggleController(this));
     }
 
-    private PlayState mainAnim(AnimationState<CompanionEntity> s) {
+    private PlayState mainAnim(software.bernie.geckolib.core.animation.AnimationState<CompanionEntity> s) {
         if (scene() != Scene.NONE) {
             s.getController().setAnimation(RawAnimation.begin().thenLoop("scene_" + scene().name().toLowerCase()));
             return PlayState.CONTINUE;
@@ -182,7 +181,7 @@ public class CompanionEntity extends PathfinderMob implements GeoEntity {
         return PlayState.CONTINUE;
     }
 
-    private PlayState exprAnim(AnimationState<CompanionEntity> s) {
+    private PlayState exprAnim(software.bernie.geckolib.core.animation.AnimationState<CompanionEntity> s) {
         Expression e = expression();
         if (e == Expression.NEUTRAL) return PlayState.STOP;
         s.getController().setAnimation(RawAnimation.begin().thenLoop("face_" + e.suffix));
